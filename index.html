@@ -12,8 +12,7 @@ window.FIREBASE_CONFIG = {
   projectId: "animal-sudoku-43c39",
   storageBucket: "animal-sudoku-43c39.firebasestorage.app",
   messagingSenderId: "1017746690523",
-  appId: "1:1017746690523:web:ff92910552e3ec639917fe",
-  measurementId: "G-J8LSCRVHLY"
+  appId: "1:1017746690523:web:ff92910552e3ec639917fe"
 };
 </script>
 <!-- ===== 設定到這裡結束 ===== -->
@@ -239,14 +238,14 @@ async function initFB(){const c=window.FIREBASE_CONFIG;renderAcct();if(!c||!c.ap
   try{const B='https://www.gstatic.com/firebasejs/10.12.2/';
     const[app,A,F]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);
     const a=app.initializeApp(c);fb={auth:A.getAuth(a),db:F.getFirestore(a),A,F};
-    A.getRedirectResult(fb.auth).catch(e=>console.warn(e));
-    A.onAuthStateChanged(fb.auth,u=>{me=u;renderAcct();if(u&&pending&&!pending.sent)submit();else if(!$('#win').hidden)setUpl()});
+        A.onAuthStateChanged(fb.auth,u=>{me=u;renderAcct();if(u&&pending&&!pending.sent)submit();else if(!$('#win').hidden)setUpl()});
     renderAcct()}
   catch(e){console.error(e);$('#who').textContent='排行榜連線失敗，請檢查設定'}}
 async function login(){if(!fb)return;const p=new fb.A.GoogleAuthProvider();
   try{await fb.A.signInWithPopup(fb.auth,p)}
   catch(e){const c=e&&e.code||'';
-    if(c==='auth/popup-blocked'||c==='auth/operation-not-supported-in-this-environment'){await fb.A.signInWithRedirect(fb.auth,p)}
+    if(c==='auth/popup-blocked'){$('#who').textContent='登入視窗被瀏覽器擋住了，請允許彈出視窗後再按一次'}
+    else if(c==='auth/operation-not-supported-in-this-environment'||c==='auth/web-storage-unsupported'){$('#who').textContent='這個瀏覽器不支援登入，請改用 Safari 或 Chrome 開啟'}
     else if(c!=='auth/popup-closed-by-user'&&c!=='auth/cancelled-popup-request'){$('#who').textContent='登入失敗（'+c+'）'}}}
 async function submit(){
   if(!pending||pending.sent)return;if(!fb||!me){setUpl();return}
