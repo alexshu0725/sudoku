@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>動物數獨</title>
+<!-- ===== Firebase 設定：把 Firebase 給你的 firebaseConfig 大括號內容貼在下面 ===== -->
+<script>
+window.FIREBASE_CONFIG = {
+  apiKey: "AIzaSyAwW0Q9MlKWVOJI9Iz1Q_YPbTbeE6hpueQ",
+  authDomain: "animal-sudoku-43c39.firebaseapp.com",
+  projectId: "animal-sudoku-43c39",
+  storageBucket: "animal-sudoku-43c39.firebasestorage.app",
+  messagingSenderId: "1017746690523",
+  appId: "1:1017746690523:web:ff92910552e3ec639917fe",
+  measurementId: "G-J8LSCRVHLY"
+};
+</script>
+<!-- ===== 設定到這裡結束 ===== -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful, warm, gentle — a game for friends on their phones
+   IDEA: a wooden toy tray where nine animal tokens are placed into little slots
+   PICTURE: the board itself, cream slots in a honey-wood frame, hand-drawn animal faces
+   COLOUR and TYPE: honey wood + cream + coral accent; Fredoka for digits, rounded system CJK
+   LAYOUT: modest title, difficulty chips, board, tools, animal palette — one column, thumb-reachable */
+:root{color-scheme:light dark;
+--bg:light-dark(#fff1dc,#1e1a17);--ink:light-dark(#4a3122,#f6e8da);--soft:light-dark(#8d6a52,#c7ae98);
+--wood:light-dark(#e2a35f,#7a5232);--wood2:light-dark(#f2c58e,#4a3423);--cell:light-dark(#fffdf7,#2c2622);
+--peer:light-dark(#fff0d4,#3a3029);--same:light-dark(#ffdb94,#6b5226);--sel:light-dark(#ffbf66,#94672a);
+--acc:#ff6f50;--err:light-dark(#ffd0c8,#6e2b25);--card:light-dark(#fffaf2,#2a2420);--chip:light-dark(#fde3c2,#352c25)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Fredoka","PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;overflow-x:clip;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+main{max-width:560px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 12px 28px;display:grid;gap:12px}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+h1{margin:0;font-size:clamp(26px,7vw,34px);line-height:1.05;font-weight:700;letter-spacing:.02em}
+.stat{display:flex;gap:8px;font-weight:600;color:var(--soft);font-size:15px}
+.stat span{background:var(--chip);border-radius:99px;padding:4px 12px;white-space:nowrap}
+.lv{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.lv button,.tools button,.btn{font:inherit;color:inherit;border:0;cursor:pointer}
+.lv button{min-height:44px;border-radius:14px;background:var(--chip);font-weight:600;font-size:15px}
+.lv button[aria-pressed=true]{background:var(--acc);color:#fff}
+.lv .new{background:var(--ink);color:var(--bg)}
+.wrap{position:relative;width:min(100%,520px);margin:0 auto}
+.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:6px;background:var(--wood);border-radius:18px;aspect-ratio:1;box-shadow:0 6px 0 light-dark(#c4834a,#5a3b24),0 14px 30px light-dark(#c98a4a33,#0006)}
+.box{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;background:var(--wood2);border-radius:9px;overflow:hidden}
+.cell{position:relative;border:0;padding:0;margin:0;background:var(--cell);display:grid;place-items:center;cursor:pointer;font:inherit;color:inherit;aspect-ratio:1}
+.cell.peer{background:var(--peer)}.cell.same{background:var(--same)}.cell.sel{background:var(--sel)}
+.cell.err{background:var(--err)}.cell.sel.err{box-shadow:inset 0 0 0 3px var(--acc)}
+.cell:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
+.d{font-size:clamp(19px,6.4vw,32px);font-weight:600;line-height:1}
+.cell:not(.giv) .d{color:light-dark(#e0603c,#ff9b78)}
+.cell.err .d{color:light-dark(#c8102e,#ff6b6b);text-decoration:underline wavy 2px}
+.notes{position:absolute;inset:4%;display:grid;grid-template-columns:repeat(3,1fr);place-items:center;font-size:clamp(8px,2.4vw,12px);font-weight:600;color:var(--soft);line-height:1}
+.pets{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px;max-width:420px}
+.pets svg{width:100%;aspect-ratio:1}
+.box{position:relative}
+.boxpet{position:absolute;width:30%;aspect-ratio:1;opacity:.13;pointer-events:none;z-index:1}
+.pop .d{animation:pop .35s ease-out}
+@media(prefers-reduced-motion:reduce){.pop .d{animation:none}}
+.busy[hidden]{display:none}
+.busy{position:absolute;inset:0;display:grid;place-items:center;background:light-dark(#fff1dccc,#1e1a17cc);border-radius:18px;font-weight:600;font-size:18px}
+.tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.tools button{min-height:56px;border-radius:14px;background:var(--card);display:grid;place-items:center;gap:1px;font-size:13px;font-weight:600;padding:6px 2px;box-shadow:0 2px 0 var(--chip)}
+.tools svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.tools button[aria-pressed=true]{background:var(--acc);color:#fff;box-shadow:none}
+.pal{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px}
+.pal button{position:relative;border:0;border-radius:12px;background:var(--card);padding:4px 2px 2px;cursor:pointer;display:grid;justify-items:center;font:inherit;color:var(--soft);box-shadow:0 3px 0 var(--chip)}
+.pal button{padding:6px 2px 4px}
+.pal button i{font-style:normal;font-size:clamp(22px,6.5vw,30px);font-weight:700;color:var(--ink);line-height:1.15}
+.pal button b{font-size:11px;font-weight:600;line-height:1.2}
+.pal button.done{opacity:.28}
+.pal button:active,.tools button:active,.cell:active{transform:scale(.94)}
+.pal.note button{outline:2px dashed var(--acc);outline-offset:-3px}
+.tip{margin:0;text-align:center;color:var(--soft);font-size:13px}
+.pop .an{animation:pop .35s ease-out}
+@keyframes pop{0%{transform:scale(.4)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+.ov{position:fixed;inset:0;display:grid;place-items:center;background:#0007;padding:16px;z-index:5;overflow-y:auto}
+.ov[hidden]{display:none}
+.acct{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--card);border-radius:16px;padding:8px 10px;box-shadow:0 2px 0 var(--chip)}
+.acct img{width:32px;height:32px;border-radius:50%}
+#who{flex:1;font-weight:600;font-size:15px;color:var(--soft);min-width:120px}
+#nick{font:inherit;font-size:16px;font-weight:600;color:var(--ink);background:var(--chip);border:0;border-radius:10px;padding:6px 10px;width:9.5em;max-width:100%}
+.sbtn{font:inherit;font-size:14px;font-weight:600;border:0;border-radius:99px;min-height:40px;padding:0 14px;cursor:pointer;background:var(--chip);color:var(--ink)}
+.sbtn.pri{background:var(--acc);color:#fff}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.btn.ghost{background:var(--chip);color:var(--ink)}
+#upl{min-height:1.5em;margin:-8px 0 14px;font-weight:600;color:var(--acc)}
+.lbc{max-width:440px}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0 12px}
+.tabs button{font:inherit;font-weight:600;border:0;border-radius:12px;min-height:40px;background:var(--chip);color:var(--ink);cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--acc);color:#fff}
+.lbl{list-style:none;margin:0 0 10px;padding:0;text-align:left}
+.lbl li{display:grid;grid-template-columns:2em minmax(0,1fr) auto;column-gap:10px;align-items:center;padding:8px 10px;border-radius:12px}
+.lbl li:nth-child(odd){background:var(--peer)}
+.lbl li.mine{background:var(--same)}
+.lbl .rk{font-weight:700;font-size:18px;text-align:center}
+.lbl li:nth-child(1) .rk{color:#e0a000}.lbl li:nth-child(2) .rk{color:#9aa3ad}.lbl li:nth-child(3) .rk{color:#c27a3e}
+.lbl .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lbl .sc{font-weight:700;font-size:18px;text-align:right;white-space:nowrap}
+.lbl .ex{grid-column:2/4;font-size:12px;color:var(--soft)}
+.sub{margin:0 0 14px;color:var(--soft);font-size:13px}
+.card{background:var(--card);border-radius:24px;padding:26px 22px;text-align:center;max-width:380px;width:100%;box-shadow:0 20px 50px #0005}
+.card h2{margin:6px 0 4px;font-size:30px;line-height:1.1}
+.card p{margin:0 0 18px;color:var(--soft)}
+.parade{display:grid;grid-template-columns:repeat(9,1fr);gap:2px}
+.parade svg{width:100%;aspect-ratio:1;animation:hop 1s ease-in-out infinite}
+@keyframes hop{50%{transform:translateY(-8px)}}
+.btn{min-height:48px;padding:0 26px;border-radius:99px;background:var(--acc);color:#fff;font-weight:700;font-size:17px}
+@media(prefers-reduced-motion:reduce){.pop .an,.parade svg{animation:none}}
+@media(max-width:380px){.tools button{font-size:12px}.lv button{font-size:14px}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="defs"></defs></svg>
+<main>
+  <header>
+    <h1>動物數獨</h1>
+    <div class="stat"><span id="time">00:00</span><span id="mist">錯誤 0</span></div>
+  </header>
+  <div class="pets" id="pets" aria-hidden="true"></div>
+  <div class="acct" id="acct"><img id="ava" alt="" hidden><span id="who">排行榜載入中…</span><input id="nick" maxlength="12" placeholder="暱稱" aria-label="暱稱" hidden><button class="sbtn pri" id="login" hidden>Google 登入</button><button class="sbtn" id="logout" hidden>登出</button><button class="sbtn" id="lbBtn">排行榜</button></div>
+  <nav class="lv" id="lv" aria-label="難度">
+    <button data-l="easy">簡單</button><button data-l="normal">普通</button><button data-l="hard">困難</button><button data-l="expert">專家</button><button class="new" id="new">新遊戲</button>
+  </nav>
+  <div class="wrap"><div class="board" id="board" role="grid" aria-label="數獨盤面"></div><div class="busy" id="busy" hidden>動物們正在排隊…</div></div>
+  <div class="tools">
+    <button id="undo"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>復原</button>
+    <button id="erase"><svg viewBox="0 0 24 24"><path d="m7 21-4-4 10-10 6 6-8 8z"/><path d="M11 21h10"/></svg>擦除</button>
+    <button id="note" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 20l1-5L16 4l4 4L9 19z"/><path d="m13 7 4 4"/></svg>筆記</button>
+    <button id="hint"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>提示</button>
+  </div>
+  <div class="pal" id="pal" aria-label="選擇數字"></div>
+  <p class="tip">每一列、每一行、每個 3×3 小框裡，1 到 9 各出現一次</p>
+</main>
+<div id="win" class="ov" hidden><div class="card"><div class="parade" id="parade"></div><h2>全部到齊了！</h2><p id="winmsg"></p><div id="upl"></div><div class="row"><button class="btn ghost" id="winLb">看排行榜</button><button class="btn" id="again">再玩一局</button></div></div></div>
+<div id="lb" class="ov" hidden><div class="card lbc"><h2>排行榜・前 10 名</h2><div class="tabs" id="lbTabs"><button data-l="easy">簡單</button><button data-l="normal">普通</button><button data-l="hard">困難</button><button data-l="expert">專家</button></div><ol class="lbl" id="lbList"></ol><p class="sub" id="lbMsg">成績＝用時＋每次錯誤或提示加 30 秒，越少越好</p><div class="row"><button class="btn ghost" id="lbClose">關閉</button><button class="btn" id="lbAgain">再玩一局</button></div></div></div>
+<script>
+{
+const E=(x,y)=>`<circle cx="${x}" cy="${y}" r="5" fill="#2b2220"/><circle cx="${x+1.7}" cy="${y-1.8}" r="1.8" fill="#fff"/>`;
+const CH=(y=66)=>`<ellipse cx="29" cy="${y}" rx="6.5" ry="4" fill="#ff7f97" opacity=".5"/><ellipse cx="71" cy="${y}" rx="6.5" ry="4" fill="#ff7f97" opacity=".5"/>`;
+const M=(y)=>`<path d="M44 ${y}q6 5 6 0q0 5 6 0" fill="none" stroke="#2b2220" stroke-width="2.4" stroke-linecap="round"/>`;
+const A=[,
+/*cat*/`<polygon points="17,40 24,7 47,27" fill="#f39c45"/><polygon points="83,40 76,7 53,27" fill="#f39c45"/><polygon points="23,33 26,17 37,27" fill="#ffc2b0"/><polygon points="77,33 74,17 63,27" fill="#ffc2b0"/><circle cx="50" cy="57" r="34" fill="#f6a752"/><path d="M50 25v8M42 27l2 7M58 27l-2 7" stroke="#d97f2b" stroke-width="3.2" stroke-linecap="round"/>${E(38,55)}${E(62,55)}${CH()}<path d="M46 62h8l-4 4z" fill="#ff7a8a"/>${M(66)}`,
+/*dog*/`<circle cx="50" cy="56" r="34" fill="#dba56e"/><ellipse cx="19" cy="50" rx="11" ry="23" transform="rotate(18 19 50)" fill="#8b5a3a"/><ellipse cx="81" cy="50" rx="11" ry="23" transform="rotate(-18 81 50)" fill="#8b5a3a"/><ellipse cx="50" cy="69" rx="17" ry="13" fill="#f7dfc4"/>${E(38,52)}${E(62,52)}${CH(68)}<ellipse cx="50" cy="63" rx="6.5" ry="4.5" fill="#2b2220"/>${M(68)}<ellipse cx="50" cy="76" rx="4" ry="4.5" fill="#ff7a8a"/>`,
+/*rabbit*/`<ellipse cx="37" cy="24" rx="9.5" ry="22" fill="#f7eef2" stroke="#e5c7d4" stroke-width="2"/><ellipse cx="63" cy="24" rx="9.5" ry="22" fill="#f7eef2" stroke="#e5c7d4" stroke-width="2"/><ellipse cx="37" cy="25" rx="4.5" ry="15" fill="#ffb3c7"/><ellipse cx="63" cy="25" rx="4.5" ry="15" fill="#ffb3c7"/><circle cx="50" cy="61" r="32" fill="#f7eef2" stroke="#e5c7d4" stroke-width="2"/>${E(39,58)}${E(61,58)}${CH(70)}<ellipse cx="50" cy="66" rx="3.5" ry="2.6" fill="#ff7f9a"/>${M(68)}`,
+/*bear*/`<circle cx="22" cy="28" r="13" fill="#a8714a"/><circle cx="78" cy="28" r="13" fill="#a8714a"/><circle cx="22" cy="28" r="6.5" fill="#e6b68b"/><circle cx="78" cy="28" r="6.5" fill="#e6b68b"/><circle cx="50" cy="56" r="34" fill="#b07a52"/><ellipse cx="50" cy="68" rx="15" ry="11" fill="#ecd0ae"/>${E(37,52)}${E(63,52)}${CH(66)}<ellipse cx="50" cy="63" rx="6" ry="4.2" fill="#2b2220"/>${M(67)}`,
+/*panda*/`<circle cx="22" cy="27" r="12" fill="#2b2626"/><circle cx="78" cy="27" r="12" fill="#2b2626"/><circle cx="50" cy="56" r="34" fill="#fdfcfa" stroke="#ddd6d0" stroke-width="2"/><ellipse cx="36" cy="54" rx="9" ry="11.5" transform="rotate(-28 36 54)" fill="#2b2626"/><ellipse cx="64" cy="54" rx="9" ry="11.5" transform="rotate(28 64 54)" fill="#2b2626"/><circle cx="37" cy="53" r="4" fill="#fff"/><circle cx="63" cy="53" r="4" fill="#fff"/><circle cx="37.5" cy="53.5" r="2.2" fill="#2b2220"/><circle cx="62.5" cy="53.5" r="2.2" fill="#2b2220"/>${CH(69)}<ellipse cx="50" cy="65" rx="5" ry="3.5" fill="#2b2220"/>${M(68)}`,
+/*pig*/`<polygon points="18,34 22,12 40,24" fill="#ef8aa2"/><polygon points="82,34 78,12 60,24" fill="#ef8aa2"/><circle cx="50" cy="56" r="34" fill="#f9b4c3"/>${E(37,50)}${E(63,50)}<ellipse cx="50" cy="65" rx="14" ry="10" fill="#f28ea8"/><ellipse cx="45" cy="65" rx="2.6" ry="3.8" fill="#b44f6a"/><ellipse cx="55" cy="65" rx="2.6" ry="3.8" fill="#b44f6a"/><ellipse cx="26" cy="63" rx="6" ry="4" fill="#ff6f8f" opacity=".45"/><ellipse cx="74" cy="63" rx="6" ry="4" fill="#ff6f8f" opacity=".45"/>`,
+/*frog*/`<circle cx="31" cy="31" r="15" fill="#7cc36a"/><circle cx="69" cy="31" r="15" fill="#7cc36a"/><ellipse cx="50" cy="61" rx="39" ry="29" fill="#86cb73"/><circle cx="31" cy="31" r="9.5" fill="#fff"/><circle cx="69" cy="31" r="9.5" fill="#fff"/><circle cx="32" cy="32" r="5.5" fill="#2b2220"/><circle cx="68" cy="32" r="5.5" fill="#2b2220"/><circle cx="34" cy="30" r="2" fill="#fff"/><circle cx="70" cy="30" r="2" fill="#fff"/>${CH(64)}<path d="M33 66q17 15 34 0" fill="none" stroke="#2b2220" stroke-width="3" stroke-linecap="round"/>`,
+/*chick*/`<path d="M47 24q2-14 8-4M51 23q8-11 11 0" fill="none" stroke="#f2b51c" stroke-width="4" stroke-linecap="round"/><circle cx="50" cy="57" r="34" fill="#ffd84a"/>${E(38,53)}${E(62,53)}${CH(65)}<path d="M43 61h14l-7 8z" fill="#ff9a3c" stroke="#ff9a3c" stroke-width="2" stroke-linejoin="round"/>`,
+/*fox*/`<polygon points="13,42 21,5 46,27" fill="#ec7535"/><polygon points="87,42 79,5 54,27" fill="#ec7535"/><polygon points="20,34 23,16 36,27" fill="#4a2a1a"/><polygon points="80,34 77,16 64,27" fill="#4a2a1a"/><circle cx="50" cy="56" r="34" fill="#f07c3c"/><path d="M16 58Q50 104 84 58Q68 72 50 67Q32 72 16 58Z" fill="#fff6ec"/>${E(37,51)}${E(63,51)}<ellipse cx="50" cy="71" rx="5" ry="3.6" fill="#2b2220"/><ellipse cx="27" cy="60" rx="5" ry="3" fill="#ff7f97" opacity=".45"/><ellipse cx="73" cy="60" rx="5" ry="3" fill="#ff7f97" opacity=".45"/>`];
+const NAMES=['貓咪','小狗','兔兔','熊熊','熊貓','小豬','青蛙','小雞','狐狸'];
+const LV={easy:['簡單',42],normal:['普通',34],hard:['困難',28],expert:['專家',24]};
+const KEY='animal-sudoku-v2';
+const $=q=>document.querySelector(q);
+const ic=v=>`<svg viewBox="0 0 100 100" class="an"><use href="#a${v}"/></svg>`;
+$('#defs').innerHTML=A.map((s,i)=>i?`<symbol id="a${i}" viewBox="0 0 100 100">${s}</symbol>`:'').join('');
+$('#pets').innerHTML=[1,2,3,4,5,6,7,8,9].map(v=>`<svg viewBox="0 0 100 100"><use href="#a${v}"/></svg>`).join('');
+$('#parade').innerHTML=[1,2,3,4,5,6,7,8,9].map((v,k)=>`<svg viewBox="0 0 100 100" style="animation-delay:${k*.09}s"><use href="#a${v}"/></svg>`).join('');
+
+/* ---------- generator ---------- */
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const bx=i=>((i/27|0)*3+((i%9)/3|0));
+function ok(g,i,v){const r=i/9|0,c=i%9,br=r-r%3,bc=c-c%3;for(let k=0;k<9;k++){if(g[r*9+k]===v||g[k*9+c]===v||g[(br+(k/3|0))*9+bc+k%3]===v)return false}return true}
+function fill(g){const i=g.indexOf(0);if(i<0)return true;for(const v of shuffle([1,2,3,4,5,6,7,8,9])){if(ok(g,i,v)){g[i]=v;if(fill(g))return true;g[i]=0}}return false}
+function count(g,lim){let best=-1,bm=0,bc=10;
+  for(let i=0;i<81;i++)if(!g[i]){let m=0,n=0;for(let v=1;v<=9;v++)if(ok(g,i,v)){m|=1<<v;n++}if(n<bc){bc=n;best=i;bm=m;if(!n)return 0}}
+  if(best<0)return 1;let t=0;
+  for(let v=1;v<=9;v++)if(bm&1<<v){g[best]=v;t+=count(g,lim-t);if(t>=lim)break}
+  g[best]=0;return t}
+function gen(l){const sol=Array(81).fill(0);fill(sol);const p=sol.slice(),t0=Date.now();let n=81;
+  for(const i of shuffle([...Array(81).keys()])){if(n<=LV[l][1]||Date.now()-t0>3000)break;const v=p[i];p[i]=0;if(count(p.slice(),2)!==1)p[i]=v;else n--}
+  return{sol,p}}
+
+/* ---------- state ---------- */
+let S=null,sel=-1,noteMode=false,busy=false,popAt=-1;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({S}))}catch(e){}};
+function newGame(l){busy=true;$('#busy').hidden=false;
+  setTimeout(()=>{const{sol,p}=gen(l);S={l,sol,giv:p.map(x=>x>0),cur:p.slice(),notes:Array(81).fill(0),mist:0,hints:0,t:0,hist:[],done:false};
+    sel=-1;busy=false;$('#busy').hidden=true;$('#win').hidden=true;render();save()},40)}
+const fmt=t=>`${String(t/60|0).padStart(2,'0')}:${String(t%60).padStart(2,'0')}`;
+
+function render(){
+  const v=sel>=0?S.cur[sel]:0,r0=sel/9|0,c0=sel%9,b0=bx(sel);let h='';
+  for(let b=0;b<9;b++){h+=`<div class="box"><svg class="boxpet" viewBox="0 0 100 100" style="left:35%;top:35%"><use href="#a${b+1}"/></svg>`;
+    for(let k=0;k<9;k++){const r=(b/3|0)*3+(k/3|0),c=(b%3)*3+k%3,i=r*9+c,x=S.cur[i];
+      let cl='cell';if(S.giv[i])cl+=' giv';
+      if(i===sel)cl+=' sel';else if(x&&x===v)cl+=' same';else if(sel>=0&&(r===r0||c===c0||b===b0))cl+=' peer';
+      if(x&&!S.giv[i]&&x!==S.sol[i])cl+=' err';if(i===popAt)cl+=' pop';
+      let inner='';
+      if(x)inner=`<span class="d">${x}</span>`;
+      else if(S.notes[i])inner='<span class="notes">'+[1,2,3,4,5,6,7,8,9].map(n=>S.notes[i]&1<<n?`<span>${n}</span>`:'<i></i>').join('')+'</span>';
+      h+=`<button class="${cl}" data-i="${i}" aria-label="第${r+1}列第${c+1}行，${x||'空格'}">${inner}</button>`}
+    h+='</div>'}
+  $('#board').innerHTML=h;popAt=-1;
+  const cnt=Array(10).fill(0);S.cur.forEach((x,i)=>{if(x&&x===S.sol[i])cnt[x]++});
+  $('#pal').innerHTML=[1,2,3,4,5,6,7,8,9].map(n=>`<button data-v="${n}" class="${cnt[n]>=9?'done':''}" aria-label="${n}，還剩 ${9-cnt[n]} 個"><i>${n}</i><b>剩${9-cnt[n]}</b></button>`).join('');
+  $('#pal').classList.toggle('note',noteMode);
+  document.querySelectorAll('#lv [data-l]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===S.l));
+  $('#note').setAttribute('aria-pressed',noteMode);
+  $('#mist').textContent='錯誤 '+S.mist;$('#time').textContent=fmt(S.t)}
+
+function peersClear(i,v){const r=i/9|0,c=i%9,b=bx(i);for(let j=0;j<81;j++)if((j/9|0)===r||j%9===c||bx(j)===b)S.notes[j]&=~(1<<v)}
+function push(i){S.hist.push({i,v:S.cur[i],n:S.notes.slice()});if(S.hist.length>150)S.hist.shift()}
+function place(v){
+  if(busy||S.done||sel<0||S.giv[sel])return;const i=sel;
+  if(noteMode&&v){if(S.cur[i])return;push(i);S.notes[i]^=1<<v}
+  else if(!v){if(!S.cur[i]&&!S.notes[i])return;push(i);S.cur[i]=0;S.notes[i]=0}
+  else{push(i);if(S.cur[i]===v)S.cur[i]=0;else{S.cur[i]=v;S.notes[i]=0;popAt=i;if(v!==S.sol[i])S.mist++;else peersClear(i,v)}}
+  after()}
+function after(){render();save();
+  if(S.cur.every((x,i)=>x===S.sol[i])){S.done=true;save();
+    const h=S.hints||0;pending={level:S.l,time:S.t,mist:S.mist,hints:h,score:S.t+30*(S.mist+h),sent:null};savePending();
+    $('#winmsg').textContent=`${LV[S.l][0]}難度・用時 ${fmt(S.t)}・錯誤 ${S.mist} 次・提示 ${h} 次・成績 ${fmt(pending.score)}`;
+    setUpl();setTimeout(()=>{$('#win').hidden=false;$('#again').focus();submit()},450)}}
+function hint(){if(busy||S.done)return;
+  let i=(sel>=0&&!S.giv[sel]&&S.cur[sel]!==S.sol[sel])?sel:-1;
+  if(i<0){const open=[...Array(81).keys()].filter(j=>S.cur[j]!==S.sol[j]);if(!open.length)return;i=open[Math.random()*open.length|0]}
+  S.hints=(S.hints||0)+1;push(i);S.cur[i]=S.sol[i];S.notes[i]=0;peersClear(i,S.cur[i]);sel=i;popAt=i;after()}
+
+
+/* ---------- login & leaderboard (Firebase) ---------- */
+let fb=null,me=null,pending=null;const PKEY='animal-sudoku-pending';
+try{pending=JSON.parse(localStorage.getItem(PKEY)||'null')}catch(e){}
+function savePending(){try{localStorage.setItem(PKEY,JSON.stringify(pending))}catch(e){}}
+const setUpl=t=>{$('#upl').textContent=t!==undefined?t:(!fb?'':me?'':'登入後就能把這次成績放上排行榜')};
+function nickName(){let n='';try{n=localStorage.getItem('animal-sudoku-nick')||''}catch(e){}return(n||($('#nick').value||'').trim()||(me&&me.displayName)||'玩家').slice(0,12)}
+function renderAcct(){const c=window.FIREBASE_CONFIG;
+  $('#login').hidden=!fb||!!me;$('#logout').hidden=!me;$('#nick').hidden=!me;$('#ava').hidden=!(me&&me.photoURL);
+  if(!c||!c.apiKey){$('#who').textContent='排行榜尚未設定';return}
+  if(!fb){$('#who').textContent='排行榜連線中…';return}
+  if(me){$('#who').textContent='暱稱';if(me.photoURL)$('#ava').src=me.photoURL;$('#nick').value=nickName()}
+  else $('#who').textContent='登入後可以上排行榜'}
+async function initFB(){const c=window.FIREBASE_CONFIG;renderAcct();if(!c||!c.apiKey)return;
+  try{const B='https://www.gstatic.com/firebasejs/10.12.2/';
+    const[app,A,F]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);
+    const a=app.initializeApp(c);fb={auth:A.getAuth(a),db:F.getFirestore(a),A,F};
+    A.getRedirectResult(fb.auth).catch(e=>console.warn(e));
+    A.onAuthStateChanged(fb.auth,u=>{me=u;renderAcct();if(u&&pending&&!pending.sent)submit();else if(!$('#win').hidden)setUpl()});
+    renderAcct()}
+  catch(e){console.error(e);$('#who').textContent='排行榜連線失敗，請檢查設定'}}
+async function login(){if(!fb)return;const p=new fb.A.GoogleAuthProvider();
+  try{await fb.A.signInWithPopup(fb.auth,p)}
+  catch(e){const c=e&&e.code||'';
+    if(c==='auth/popup-blocked'||c==='auth/operation-not-supported-in-this-environment'){await fb.A.signInWithRedirect(fb.auth,p)}
+    else if(c!=='auth/popup-closed-by-user'&&c!=='auth/cancelled-popup-request'){$('#who').textContent='登入失敗（'+c+'）'}}}
+async function submit(){
+  if(!pending||pending.sent)return;if(!fb||!me){setUpl();return}
+  setUpl('成績上傳中…');
+  try{const{collection,addDoc,serverTimestamp}=fb.F;
+    const r=await addDoc(collection(fb.db,'lb',pending.level,'runs'),{uid:me.uid,name:nickName(),time:pending.time,mist:pending.mist,hints:pending.hints,score:pending.score,at:serverTimestamp()});
+    pending.sent=r.id;savePending();setUpl('成績已上傳！');
+    if(!$('#win').hidden){$('#win').hidden=true;showLB(pending.level,r.id)}}
+  catch(e){console.error(e);setUpl('上傳失敗，請稍後再試')}}
+async function showLB(level,hl){
+  $('#lb').hidden=false;document.querySelectorAll('#lbTabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===level));
+  const ol=$('#lbList');ol.textContent='';const msg=t=>{const li=document.createElement('li');li.textContent=t;li.style.display='block';li.style.textAlign='center';ol.append(li)};
+  if(!fb){msg(window.FIREBASE_CONFIG&&window.FIREBASE_CONFIG.apiKey?'排行榜連線中，請稍後再試':'排行榜尚未設定');return}
+  msg('載入中…');
+  try{const{collection,query,orderBy,limit,getDocs}=fb.F;
+    const snap=await getDocs(query(collection(fb.db,'lb',level,'runs'),orderBy('score'),limit(10)));
+    ol.textContent='';if(snap.empty){msg('還沒有人上榜，快來當第一名！');return}
+    let k=0;snap.forEach(d=>{const x=d.data();k++;const li=document.createElement('li');if(d.id===hl)li.className='mine';
+      const sp=(c,t)=>{const e=document.createElement('span');e.className=c;e.textContent=t;li.append(e)};
+      sp('rk',String(k));sp('nm',String(x.name||'玩家'));sp('sc',fmt(Number(x.score)||0));
+      sp('ex',`用時 ${fmt(Number(x.time)||0)}・錯誤 ${Number(x.mist)||0}・提示 ${Number(x.hints)||0}`);ol.append(li)})}
+  catch(e){console.error(e);ol.textContent='';msg('排行榜讀取失敗')}}
+/* ---------- events ---------- */
+$('#board').addEventListener('click',e=>{const c=e.target.closest('.cell');if(!c)return;sel=+c.dataset.i;render();$(`[data-i="${sel}"]`)?.focus({preventScroll:true})});
+$('#pal').addEventListener('click',e=>{const b=e.target.closest('button');if(b)place(+b.dataset.v)});
+$('#lv').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||busy)return;newGame(b.dataset.l||S.l)});
+$('#undo').onclick=()=>{if(busy||S.done)return;const h=S.hist.pop();if(!h)return;S.cur[h.i]=h.v;S.notes=h.n;sel=h.i;render();save()};
+$('#erase').onclick=()=>place(0);
+$('#note').onclick=()=>{noteMode=!noteMode;render()};
+$('#hint').onclick=hint;
+$('#again').onclick=()=>newGame(S.l);
+$('#lbAgain').onclick=()=>{$('#lb').hidden=true;newGame(S.l)};
+$('#winLb').onclick=()=>{$('#win').hidden=true;showLB(S.l,pending&&pending.sent)};
+$('#lbBtn').onclick=()=>showLB(S.l);
+$('#lbClose').onclick=()=>{$('#lb').hidden=true};
+$('#lbTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showLB(b.dataset.l,pending&&pending.sent)});
+$('#login').onclick=()=>login();
+$('#logout').onclick=()=>{if(fb)fb.A.signOut(fb.auth)};
+$('#nick').addEventListener('change',()=>{try{localStorage.setItem('animal-sudoku-nick',$('#nick').value.trim())}catch(e){}});
+document.addEventListener('keydown',e=>{if(busy||!S)return;const k=e.key;
+  if(k>='1'&&k<='9'){place(+k);return}
+  if(k==='Backspace'||k==='Delete'||k==='0'){place(0);return}
+  if(k==='n'||k==='N'){noteMode=!noteMode;render();return}
+  if(k==='z'&&(e.ctrlKey||e.metaKey)){$('#undo').click();return}
+  const d={ArrowUp:-9,ArrowDown:9,ArrowLeft:-1,ArrowRight:1}[k];
+  if(d!==undefined){e.preventDefault();if(sel<0)sel=40;else{const n=sel+d;if(n>=0&&n<81&&!(Math.abs(d)===1&&(n/9|0)!==(sel/9|0)))sel=n}render();$(`[data-i="${sel}"]`)?.focus({preventScroll:true})}});
+setInterval(()=>{if(S&&!busy&&!S.done&&!document.hidden){S.t++;$('#time').textContent=fmt(S.t);if(S.t%5===0)save()}},1000);
+
+/* ---------- start ---------- */
+let saved=null;try{saved=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
+if(saved&&saved.S&&!saved.S.done&&Array.isArray(saved.S.cur)){S=saved.S;render();initFB()}
+else{S={l:'easy',sol:Array(81).fill(1),giv:Array(81).fill(true),cur:Array(81).fill(0),notes:Array(81).fill(0),mist:0,hints:0,t:0,hist:[],done:false};render();newGame('easy')}
+initFB();
+}
+</script>
+</body>
+</html>
